@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COCOCO おままごとオーダーシステム (CSSレス)</title>
+</head>
+<body onload="goToScreen(1)">
+
+    <div id="screen1" style="padding: 20px; border: 1px solid black;">
+        <h1 style="background-color: #e5004f; color: white; padding: 10px; text-align: center;">COCOCO - 人数登録</h1>
+        <h2>ご案内</h2>
+        <p>テーブル番号と人数を登録してください。</p>
+
+        <div style="margin-bottom: 10px;">
+            <label for="tableSelect">テーブル番号:</label>
+            <select id="tableSelect">
+                </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label for="paxSelect">人数:</label>
+            <select id="paxSelect">
+                <option value="1">1名</option>
+                <option value="2" selected>2名</option>
+                <option value="3">3名</option>
+                <option value="4">4名</option>
+                <option value="5">5名</option>
+                <option value="6">6名</option>
+            </select>
+        </div>
+
+        <button onclick="goToScreen(2)" style="padding: 10px 20px; background-color: #e5004f; color: white; border: none; cursor: pointer;">
+            オーダー画面へ進む
+        </button>
+    </div>
+
+    <div id="screen2" style="padding: 20px; border: 1px solid black; display: none;">
+        <h1 style="background-color: #e5004f; color: white; padding: 10px; text-align: center;">COCOCO - メニューオーダー</h1>
+        <div id="orderInfo" style="margin-bottom: 10px; font-weight: bold;"></div>
+        
+        <hr>
+        <h2>合計: <span id="totalPrice" style="color: #e5004f; font-size: 20px;">¥0</span></h2>
+        <hr>
+
+        <div id="menuContent">
+            <h3>🍝 パスタ＆ピザ・アラカルト</h3>
+            <div id="pasta-pizza-menu"></div>
+            
+            <h3>☕️ ドリンク・デザート</h3>
+            <div id="drink-dessert-menu"></div>
+
+            <h3>🍺 アルコール・ノンアルコール</h3>
+            <div id="alcohol-menu"></div>
+        </div>
+
+        <hr>
+        <div style="text-align: right; margin-top: 20px;">
+            <button onclick="goToScreen(3)" style="padding: 10px 20px; background-color: #4CAF50; color: white; border: none; cursor: pointer;">
+                決済に進む
+            </button>
+        </div>
+    </div>
+
+    <div id="screen3" style="padding: 20px; border: 1px solid black; display: none;">
+        <h1 style="background-color: #e5004f; color: white; padding: 10px; text-align: center;">COCOCO - 決済</h1>
+        <h2 id="finalTotal" style="color: #e5004f;">お支払い合計: ¥0</h2>
+
+        <p>お支払い方法を選択してください。</p>
+
+        <button onclick="selectPayment('cash')" style="padding: 10px; margin-bottom: 5px; width: 100%; text-align: left; background-color: #ddd; border: 1px solid #ccc; cursor: pointer;">
+            💰 現金
+        </button><br>
+        <button onclick="selectPayment('credit')" style="padding: 10px; margin-bottom: 5px; width: 100%; text-align: left; background-color: #ddd; border: 1px solid #ccc; cursor: pointer;">
+            💳 クレジットカード
+        </button><br>
+        <button onclick="selectPayment('mobile')" style="padding: 10px; margin-bottom: 5px; width: 100%; text-align: left; background-color: #ddd; border: 1px solid #ccc; cursor: pointer;">
+            📱 モバイル決済 (QRコード)
+        </button>
+
+        <div id="qrCodeDisplay" style="text-align: center; margin-top: 20px; padding: 10px; border: 2px dashed black; display: none;">
+            <p>架空のQRコードをスキャンしてください</p>
+            
+
+[Image of a black and white simple QR code pattern]
+
+        </div>
+
+        <button onclick="goToScreen(1)" style="margin-top: 20px; padding: 10px 20px; background-color: #888; color: white; border: none; cursor: pointer;">
+            最初に戻る
+        </button>
+    </div>
+
+    <script>
+        // メニューデータの定義（税込価格を使用）
+        const menuItems = [
+            // パスタ＆ピザ・アラカルト
+            { id: 135, name: "フレッシュバジル&モッツァレラ トマトパスタ", price: 979, category: "pasta-pizza" },
+            { id: 136, name: "ベーコンのカルボナーラ", price: 1089, category: "pasta-pizza" },
+            { id: 121, name: "ワンハンドピッツァ マルゲリータ", price: 429, category: "pasta-pizza" },
+            { id: 107, name: "鶏の唐揚げ", price: 429, category: "pasta-pizza" },
+            { id: 106, name: "モッツァフライ", price: 495, category: "pasta-pizza" },
+            { id: 104, name: "カリカリポテト", price: 539, category: "pasta-pizza" },
+            { id: 105, name: "カリカリポテトとソーセージの盛り合わせ", price: 759, category: "pasta-pizza" },
+            { id: 203, name: "葱チャーシュー", price: 605, category: "pasta-pizza" },
+
+            // ドリンク・デザート
+            { id: 191, name: "デザートセット", price: 1628, category: "drink-dessert" },
+            { id: 193, name: "グリーンサラダセット", price: 968, category: "drink-dessert" },
+            { id: 153, name: "ドリンクバー単品", price: 660, category: "drink-dessert" },
+            { id: 155, name: "おこさまドリンクバー", price: 165, category: "drink-dessert" },
+
+            // アルコール・ノンアルコール
+            { id: 111, name: "キリン一番搾り 生ビール (中ジョッキ)", price: 715, category: "alcohol" },
+            { id: 114, name: "レモンサワー", price: 539, category: "alcohol" },
+            { id: 113, name: "角ハイボール", price: 539, category: "alcohol" },
+            { id: 116, name: "グラスワイン 赤", price: 385, category: "alcohol" },
+            { id: 112, name: "オールフリー (ノンアルコールビール)", price: 539, category: "alcohol" },
+        ];
+
+        let currentScreen = 1;
+        let orderQuantities = {};
+        let tableNumber = 1;
+        let paxNumber = 2;
+
+        // 金額を3桁区切りにする関数
+        function formatPrice(price) {
+            return `¥${price.toLocaleString()}`;
+        }
+
+        // 画面の切り替え (display: none/block を使用)
+        function goToScreen(screenNumber) {
+            // 全画面を非表示
+            document.getElementById('screen1').style.display = 'none';
+            document.getElementById('screen2').style.display = 'none';
+            document.getElementById('screen3').style.display = 'none';
+            
+            // 指定画面を表示
+            document.getElementById(`screen${screenNumber}`).style.display = 'block';
+            currentScreen = screenNumber;
+
+            if (screenNumber === 2) {
+                // 画面2に移動した際、人数とテーブル情報を更新
+                tableNumber = document.getElementById('tableSelect').value || 1;
+                paxNumber = document.getElementById('paxSelect').value || 2;
+                document.getElementById('orderInfo').innerText = `テーブル: ${tableNumber} / 人数: ${paxNumber}`;
+                updateTotalDisplay();
+            } else if (screenNumber === 3) {
+                // 画面3に移動した際、最終合計金額を更新
+                const total = calculateTotal();
+                document.getElementById('finalTotal').innerText = `お支払い合計: ${formatPrice(total)}`;
+                document.getElementById('qrCodeDisplay').style.display = 'none';
+            }
+        }
+
+        // 数量の変更（プラス・マイナスボタン）
+        function changeQuantity(id, change) {
+            let current = orderQuantities[id] || 0;
+            let newQuantity = Math.max(0, current + change); // 0未満にはならない
+
+            orderQuantities[id] = newQuantity;
+            
+            // 画面表示の更新
+            const qtySpan = document.getElementById(`qty-${id}`);
+            if (qtySpan) {
+                qtySpan.innerText = newQuantity;
+            }
+
+            updateTotalDisplay();
+        }
+
+        // 合計金額の計算
+        function calculateTotal() {
+            let total = 0;
+            menuItems.forEach(item => {
+                const quantity = orderQuantities[item.id] || 0;
+                total += item.price * quantity;
+            });
+            return total;
+        }
+
+        // 合計金額の表示を更新
+        function updateTotalDisplay() {
+            const total = calculateTotal();
+            document.getElementById('totalPrice').innerText = formatPrice(total);
+        }
+
+        // メニュー項目のHTML生成
+        function renderMenu() {
+            menuItems.forEach(item => {
+                const itemHtml = `
+                    <div style="padding: 5px 0; border-bottom: 1px solid #eee; display: flex; align-items: center;">
+                        <span style="display: inline-block; width: 40%;">${item.id}. ${item.name}</span>
+                        <span style="display: inline-block; width: 25%; text-align: right; font-weight: bold;">${formatPrice(item.price)}</span>
+                        
+                        <div style="display: inline-block; width: 35%; text-align: right;">
+                            <button onclick="changeQuantity(${item.id}, -1)" style="width: 30px; height: 30px; font-size: 18px; margin: 0 5px; background-color: #e5004f; color: white; border: none; cursor: pointer;">-</button>
+                            <span id="qty-${item.id}" style="display: inline-block; width: 20px; text-align: center; font-weight: bold;">${orderQuantities[item.id] || 0}</span>
+                            <button onclick="changeQuantity(${item.id}, 1)" style="width: 30px; height: 30px; font-size: 18px; margin: 0 5px; background-color: #e5004f; color: white; border: none; cursor: pointer;">+</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById(`${item.category}-menu`).innerHTML += itemHtml;
+            });
+        }
+
+        // テーブル番号ドロップダウンの初期化
+        function initializeTableSelect() {
+            const select = document.getElementById('tableSelect');
+            for (let i = 1; i <= 10; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `テーブル ${i}`;
+                select.appendChild(option);
+            }
+        }
+
+        // 決済方法の選択
+        function selectPayment(type) {
+            const qrDisplay = document.getElementById('qrCodeDisplay');
+            if (type === 'mobile') {
+                qrDisplay.style.display = 'block';
+            } else {
+                qrDisplay.style.display = 'none';
+            }
+            alert(`「${type === 'cash' ? '現金' : type === 'credit' ? 'クレジットカード' : 'モバイル決済'}」でお支払いです！\n合計金額: ${document.getElementById('finalTotal').innerText}`);
+        }
+
+        // 初期化処理
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeTableSelect();
+            renderMenu();
+            updateTotalDisplay();
+            // 初期状態は画面1のみ表示
+        });
+    </script>
+</body>
+</html>
